@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>วงล้อสุ่มช้อย</title>
+  <title>วงล้อสุ่มสายรหัส</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     body {
@@ -133,20 +133,20 @@
 </head>
 <body>
   <div class="container">
-    <h1>วงล้อสุ่มช้อย</h1>
-    <p class="subtitle">กรอกรหัสประจำตัวและชื่อก่อนหมุน • หมุนได้คนละ 1 ครั้งต่อรอบ • ช้อยหมดแล้วรีเซ็ตอัตโนมัติ</p>
+    <h1>วงล้อสุ่มสายรหัส</h1>
+    <p class="subtitle">กรอกรหัสนักศึกษาและชื่อก่อนหมุน • หมุนได้คนละ 1 ครั้ง • ช้อยหมดแล้วรีเซ็ตอัตโนมัติ</p>
 
     <div class="grid">
       <div class="card">
         <div class="meta" id="roundInfo">กำลังโหลดข้อมูล...</div>
 
         <div class="form-group">
-          <label for="userId">รหัสประจำตัว</label>
-          <input type="text" id="userId" placeholder="เช่น 6501001" autocomplete="off" />
+          <label for="userId">รหัสประจำตัวนักศึกษา</label>
+          <input type="text" id="userId" placeholder="เช่น 6810210001" autocomplete="off" />
         </div>
 
         <div class="form-group">
-          <label for="userName">ชื่อ-นามสกุล หรือชื่อเล่น</label>
+          <label for="userName">ชื่อ-นามสกุล</label>
           <input type="text" id="userName" placeholder="เช่น สมชาย ใจดี" autocomplete="off" />
         </div>
 
@@ -204,7 +204,7 @@
 
     function renderRemaining(choices, round) {
       remainingChoices = choices || [];
-      roundInfo.textContent = `รอบปัจจุบัน: รอบที่ ${round || 1} • เหลือช้อยอีก ${remainingChoices.length} รายการ`;
+      roundInfo.textContent = `รอบปัจจุบัน : รอบที่ ${round || 1} • เหลือช้อยอีก ${remainingChoices.length} รายการ`;
       remCount.textContent = remainingChoices.length;
       remChips.innerHTML = '';
 
@@ -316,7 +316,7 @@
       const userName = userNameEl.value.trim();
 
       if (!userId || !userName) {
-        showMessage('error', 'กรุณากรอกทั้ง "รหัสประจำตัว" และ "ชื่อ" ก่อนหมุนครับ');
+        showMessage('error', 'กรุณากรอกทั้ง "รหัสประจำตัวนักศึกษา" และ "ชื่อ-นามสกุล" ก่อนหมุน');
         return;
       }
 
@@ -348,7 +348,7 @@
             : '';
           showMessage(
             'success',
-            `ยินดีด้วยครับ! รหัส ${data.userId} (${data.userName}) ได้ช้อย: "${data.wonChoice}"${resetText}`
+            `ยินดีด้วยครับ! รหัส ${data.userId} (${data.userName}) ได้รหัส: "${data.wonChoice}"${resetText}`
           );
           renderRemaining(data.remainingChoices, data.round);
           userIdEl.value = '';
