@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วงล้อสุ่มช้อย</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 920px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #f8fafc; }
+    .subtitle { margin: 0 0 20px; color: #94a3b8; font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #162032;
+      border: 1px solid #2b3a55;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f1f5f9;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    input::placeholder { color: #64748b; }
+    input:focus {
+      outline: none;
+      border-color: #64748b;
+    }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+      background: #3b5998;
+      border: 1px solid #4c6cb0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #4768ad; }
+    button:disabled {
+      background: #283548;
+      border-color: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .wheel-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 24px solid #e07a5f;
+      margin-bottom: -7px;
+      z-index: 2;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+    }
+    canvas { max-width: 100%; height: auto; }
+    .remaining-box { margin-top: 16px; }
+    .remaining-box strong { color: #cbd5e1; font-size: 14px; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .chip {
+      background: #23324b;
+      color: #cbd5e1;
+      border: 1px solid #384e73;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .status-msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+    }
+    .status-msg.success {
+      display: block;
+      background: #132a24;
+      color: #a7f3d0;
+      border: 1px solid #234e43;
+    }
+    .status-msg.error {
+      display: block;
+      background: #2c171d;
+      color: #fecaca;
+      border: 1px solid #572834;
+    }
+    .meta { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>วงล้อสุ่มช้อย</h1>
+    <p class="subtitle">กรอกรหัสประจำตัวและชื่อก่อนหมุน • หมุนได้คนละ 1 ครั้งต่อรอบ • ช้อยหมดแล้วรีเซ็ตอัตโนมัติ</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="meta" id="roundInfo">กำลังโหลดข้อมูล...</div>
+
+        <div class="form-group">
+          <label for="userId">รหัสประจำตัว</label>
+          <input type="text" id="userId" placeholder="เช่น 6501001" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label for="userName">ชื่อ-นามสกุล หรือชื่อเล่น</label>
+          <input type="text" id="userName" placeholder="เช่น สมชาย ใจดี" autocomplete="off" />
+        </div>
+
+        <button id="spinBtn" disabled>หมุนวงล้อ</button>
+
+        <div id="statusBox" class="status-msg"></div>
+
+        <div class="remaining-box">
+          <strong>ช้อยที่เหลืออยู่ (<span id="remCount">0</span>):</strong>
+          <div class="chips" id="remChips"></div>
+        </div>
+      </div>
+
+      <div class="card wheel-wrap">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" width="400" height="400"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // นำ URL ของ Google Apps Script Web App มาใส่ตรงนี้
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwyAnwwW-atQs8sMD_n_HpAPEducKHgKJeCOVgrz18VrHKUBKjg5144atHCH7h4Yb4C/exec';
+
+    // ชุดสีโทนเข้มสบายตา ไม่ฉูดฉาด
+    const colors = [
+      '#355c7d',
+      '#4a6b5d',
+      '#7c5e54',
+      '#4f5d75',
+      '#6b5b7b',
+      '#3d6c73',
+      '#736348',
+      '#525b78'
+    ];
+
+    let remainingChoices = [];
+    let currentAngle = 0;
+    let isSpinning = false;
+
+    const userIdEl = document.getElementById('userId');
+    const userNameEl = document.getElementById('userName');
+    const spinBtn = document.getElementById('spinBtn');
+    const statusBox = document.getElementById('statusBox');
+    const roundInfo = document.getElementById('roundInfo');
+    const remCount = document.getElementById('remCount');
+    const remChips = document.getElementById('remChips');
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function showMessage(type, text) {
+      statusBox.className = 'status-msg ' + type;
+      statusBox.textContent = text;
+    }
+
+    function renderRemaining(choices, round) {
+      remainingChoices = choices || [];
+      roundInfo.textContent = `รอบปัจจุบัน: รอบที่ ${round || 1} • เหลือช้อยอีก ${remainingChoices.length} รายการ`;
+      remCount.textContent = remainingChoices.length;
+      remChips.innerHTML = '';
+
+      if (remainingChoices.length === 0) {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = 'กำลังรีเซ็ตช้อย...';
+        remChips.appendChild(span);
+      } else {
+        remainingChoices.forEach(item => {
+          const span = document.createElement('span');
+          span.className = 'chip';
+          span.textContent = item;
+          remChips.appendChild(span);
+        });
+      }
+
+      drawWheel(remainingChoices, currentAngle);
+    }
+
+    function drawWheel(items, angle) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = Math.min(cx, cy) - 8;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!items || items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#243247';
+        ctx.fill();
+        return;
+      }
+
+      const arc = (Math.PI * 2) / items.length;
+      items.forEach((label, idx) => {
+        const start = angle + idx * arc;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[idx % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = '#162032';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+        const text = label.length > 18 ? label.slice(0, 17) + '…' : label;
+        // ขยับให้ชิดขอบวงล้อมากขึ้น (เว้นจากขอบนอกเพียง 10px)
+        ctx.fillText(text, radius - 10, 4);
+        ctx.restore();
+      });
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=status`);
+        const data = await res.json();
+        if (!data.ok) {
+          showMessage('error', data.message || 'ไม่สามารถโหลดสถานะได้');
+          return;
+        }
+        renderRemaining(data.remainingChoices, data.round);
+        spinBtn.disabled = false;
+      } catch (err) {
+        showMessage('error', 'เชื่อมต่อ Google Apps Script ไม่ได้ กรุณาตรวจสอบ URL');
+      }
+    }
+
+    function animateWheelToChoice(choiceIndex, totalItems, onComplete) {
+      const arc = (Math.PI * 2) / totalItems;
+      const pointerAngle = (Math.PI * 1.5);
+      const targetCenter = choiceIndex * arc + arc / 2;
+      const normalizedCurrent = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      let delta = ((pointerAngle - targetCenter - normalizedCurrent) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const extraSpins = Math.PI * 2 * 5;
+      const startAngle = currentAngle;
+      const endAngle = startAngle + extraSpins + delta;
+      const duration = 2800;
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        currentAngle = startAngle + (endAngle - startAngle) * eased;
+        drawWheel(remainingChoices, currentAngle);
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          currentAngle = endAngle % (Math.PI * 2);
+          onComplete();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    spinBtn.addEventListener('click', async () => {
+      if (isSpinning) return;
+      const userId = userIdEl.value.trim();
+      const userName = userNameEl.value.trim();
+
+      if (!userId || !userName) {
+        showMessage('error', 'กรุณากรอกทั้ง "รหัสประจำตัว" และ "ชื่อ" ก่อนหมุนครับ');
+        return;
+      }
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      statusBox.className = 'status-msg';
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=spin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ userId, userName })
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+          showMessage('error', data.message || 'ไม่สามารถสุ่มได้');
+          isSpinning = false;
+          spinBtn.disabled = false;
+          return;
+        }
+
+        const idxInCurrentWheel = remainingChoices.indexOf(data.wonChoice);
+        const targetIdx = idxInCurrentWheel >= 0 ? idxInCurrentWheel : 0;
+
+        animateWheelToChoice(targetIdx, Math.max(remainingChoices.length, 1), () => {
+          const resetText = data.resetHappened
+            ? ' (ช้อยครบทุกรายการแล้ว ระบบได้รีเซ็ตช้อยตั้งต้นสำหรับรอบถัดไปเรียบร้อยครับ)'
+            : '';
+          showMessage(
+            'success',
+            `ยินดีด้วยครับ! รหัส ${data.userId} (${data.userName}) ได้ช้อย: "${data.wonChoice}"${resetText}`
+          );
+          renderRemaining(data.remainingChoices, data.round);
+          userIdEl.value = '';
+          userNameEl.value = '';
+          isSpinning = false;
+          spinBtn.disabled = false;
+        });
+      } catch (err) {
+        showMessage('error', 'เกิดข้อผิดพลาดระหว่างส่งข้อมูลการสุ่ม');
+        isSpinning = false;
+        spinBtn.disabled = false;
+      }
+    });
+
+    fetchStatus();
+  </script>
+</body>
+</html>
